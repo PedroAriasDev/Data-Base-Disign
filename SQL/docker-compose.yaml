@@ -1,0 +1,125 @@
+version: '3.8'
+
+# ================================================================
+# UniArchive — docker-compose para desarrollo en WSL (localhost)
+#
+# Estructura esperada de carpetas:
+#   uniarchive/
+#   ├── docker-compose.yaml        ← este archivo
+#   ├── frontend/                  ← código generado por v0 (Next.js)
+#   │   └── Dockerfile             ← el que generó v0
+#   ├── backend/                   ← biblioteca-backend (Node/Express)
+#   │   └── Dockerfile             ← el que genera este compose
+#   └── sql/                       ← todos los .sql del proyecto
+#       ├── 01_ddl.sql
+#       ├── 02_indices.sql
+#       ├── 03_triggers.sql
+#       ├── 04_vistas.sql
+#       ├── 05_funciones_sp.sql
+#       └── 06_datos_prueba.sql
+#
+# Puertos expuestos en localhost:
+#   localhost:5432  → PostgreSQL  (acceso directo para pgAdmin/psql)
+#   localhost:4000  → Backend API (Node.js/Express)
+#   localhost:3000  → Frontend    (Next.js)
+# ================================================================
+
+services:
+
+  # ──────────────────────────────────────────────────────────────
+  # BASE DE DATOS
+  # ──────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: uniarchive_db
+    environment:
+      POSTGRES_USER:     uniarchive_user
+      POSTGRES_PASSWORD: uniarchive_pass_2024
+      POSTGRES_DB:       uniarchive_db
+    ports:
+      - "5433:5432"
+    volumes:
+      # Datos persistentes entre reinicios
+      - postgres_data:/var/lib/postgresql/data
+      # Los scripts SQL se ejecutan automáticamente la primera vez
+      # que se crea el volumen (en orden alfabético por eso los numeramos)
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uniarchive_user -d uniarchive_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - uniarchive_net
+    restart: unless-stopped
+
+  # ──────────────────────────────────────────────────────────────
+  # BACKEND (Node.js / Express / TypeScript)
+  # ──────────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: uniarchive_backend
+    environment:
+      NODE_ENV:      development
+      PORT:          4000
+
+      # "db" es el nombre del servicio de arriba → Docker lo resuelve
+      # automáticamente dentro de la red interna (no es localhost acá adentro)
+      DATABASE_URL:  postgresql://uniarchive_user:uniarchive_pass_2024@db:5432/uniarchive_db
+
+      # Generá uno seguro con:
+      # node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+      JWT_SECRET:    cambiar_por_una_clave_larga_y_aleatoria
+      JWT_EXPIRES_IN: 8h
+
+      # CORS: el frontend corre en localhost:3000
+      CORS_ORIGIN:   http://localhost:3000
+
+      # SMTP: opcional, dejalo vacío si no lo configurás ahora
+      SMTP_HOST:     ""
+      SMTP_PORT:     587
+      SMTP_USER:     ""
+      SMTP_PASS:     ""
+      SMTP_FROM:     ""
+    ports:
+      - "4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - uniarchive_net
+    restart: unless-stopped
+
+  # ──────────────────────────────────────────────────────────────
+  # FRONTEND (Next.js — generado por v0)
+  # ──────────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: uniarchive_frontend
+    environment:
+      # En el browser el usuario hace fetch a localhost:4000 directamente.
+      # Next.js lo expone como variable pública con el prefijo NEXT_PUBLIC_.
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - uniarchive_net
+    restart: unless-stopped
+
+# ──────────────────────────────────────────────────────────────
+# RED Y VOLÚMENES
+# ──────────────────────────────────────────────────────────────
+networks:
+  uniarchive_net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local

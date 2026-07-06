@@ -1,0 +1,50 @@
+-- ====================================================================
+-- 0. LIMPIEZA (permite re-ejecutar el script completo)
+-- ====================================================================
+
+DROP TABLE IF EXISTS PRESTADO_A             CASCADE;
+DROP TABLE IF EXISTS RECOMENDADO_POR        CASCADE;
+DROP TABLE IF EXISTS DICTADA                CASCADE;
+DROP TABLE IF EXISTS FORMAN                 CASCADE;
+DROP TABLE IF EXISTS TIENE_PALABRA          CASCADE;
+DROP TABLE IF EXISTS TRATA_DE               CASCADE;
+DROP TABLE IF EXISTS TIENE                  CASCADE;
+DROP TABLE IF EXISTS ESCRIBIO               CASCADE;
+DROP TABLE IF EXISTS EJEMPLAR               CASCADE;
+DROP TABLE IF EXISTS LECTOR_PRESTAMO_TIENE  CASCADE;
+DROP TABLE IF EXISTS PRESTAMO               CASCADE;
+DROP TABLE IF EXISTS EGRESADO               CASCADE;
+DROP TABLE IF EXISTS ALUMNO                 CASCADE;
+DROP TABLE IF EXISTS DOCENTE                CASCADE;
+DROP TABLE IF EXISTS LECTOR                 CASCADE;
+DROP TABLE IF EXISTS BIBLIOGRAFIA_OPTATIVA  CASCADE;
+DROP TABLE IF EXISTS BIBLIOGRAFIA_OBLIGATORIA CASCADE;
+DROP TABLE IF EXISTS BIBLIOGRAFIA           CASCADE;
+DROP TABLE IF EXISTS MATERIA                CASCADE;
+DROP TABLE IF EXISTS PALABRA_CLAVE          CASCADE;
+DROP TABLE IF EXISTS TEMA                   CASCADE;
+DROP TABLE IF EXISTS CAPITULO               CASCADE;
+DROP TABLE IF EXISTS EDICION                CASCADE;
+DROP TABLE IF EXISTS INDICE                 CASCADE;
+DROP TABLE IF EXISTS LIBRO                  CASCADE;
+DROP TABLE IF EXISTS AUTOR                  CASCADE;
+DROP TABLE IF EXISTS ADMINISTRADOR          CASCADE;
+DROP TABLE IF EXISTS BIBLIOTECARIO          CASCADE;
+DROP TABLE IF EXISTS LOG_QUERY              CASCADE;
+
+DROP FUNCTION IF EXISTS trg_fn_validar_duracion_prestamo();
+DROP FUNCTION IF EXISTS trg_fn_no_duplicar_edicion_por_lector();
+DROP FUNCTION IF EXISTS trg_fn_unico_ejemplar_no_prestamo();
+DROP FUNCTION IF EXISTS trg_fn_ejemplar_disponible();
+DROP FUNCTION IF EXISTS trg_fn_max_bibliografias_materia();
+DROP FUNCTION IF EXISTS trg_fn_egresado_no_alumno_activo();
+DROP FUNCTION IF EXISTS trg_fn_alumno_no_egresado();
+DROP FUNCTION IF EXISTS trg_fn_validar_lector();
+
+DROP FUNCTION  IF EXISTS fn_prestamos_vencidos(DATE);
+DROP FUNCTION  IF EXISTS fn_estado_ejemplares(INT, INT, INT, INT);
+DROP FUNCTION  IF EXISTS fn_estadistica_mensual(INT, INT, VARCHAR);
+DROP FUNCTION  IF EXISTS fn_lectores_a_notificar(INT);
+DROP PROCEDURE IF EXISTS sp_registrar_prestamo(INT, INT[]);
+DROP PROCEDURE IF EXISTS sp_registrar_devolucion(INT);
+DROP PROCEDURE IF EXISTS sp_graduacion_alumno(INT, DATE);

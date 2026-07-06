@@ -1,0 +1,81 @@
+version: '3.8'
+
+services:
+  # Base de datos PostgreSQL
+  db:
+    image: postgres:16-alpine
+    container_name: uniarchive_db
+    environment:
+      POSTGRES_USER: uniarchive_user
+      POSTGRES_PASSWORD: uniarchive_password_123
+      POSTGRES_DB: uniarchive_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uniarchive_user -d uniarchive_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - uniarchive_network
+
+  # Backend (Node.js/Express)
+  backend:
+    build:
+      context: ../tu-backend  # Ruta a tu proyecto backend
+      dockerfile: Dockerfile
+    container_name: uniarchive_backend
+    environment:
+      # Base de datos
+      DATABASE_URL: postgresql://uniarchive_user:uniarchive_password_123@db:5432/uniarchive_db
+      
+      # JWT Secret (cambia esto por una clave segura)
+      JWT_SECRET: tu_jwt_secret_muy_seguro_cambiar_en_produccion
+      
+      # Variables generales
+      NODE_ENV: development
+      PORT: 5000
+      
+      # CORS (permitir frontend)
+      CORS_ORIGIN: http://localhost:3000
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ../tu-backend:/app  # Para hot reload en desarrollo (opcional)
+      - /app/node_modules
+    networks:
+      - uniarchive_network
+    command: npm run dev  # O el comando que uses para desarrollo
+
+  # Frontend (Next.js)
+  frontend:
+    build:
+      context: .  # Carpeta actual (frontend)
+      dockerfile: Dockerfile
+    container_name: uniarchive_frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:5000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    volumes:
+      - .:/app  # Para hot reload en desarrollo
+      - /app/node_modules
+      - /app/.next
+    networks:
+      - uniarchive_network
+    command: npm run dev
+
+networks:
+  uniarchive_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
